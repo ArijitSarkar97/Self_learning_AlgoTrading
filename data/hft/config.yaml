@@ -1,0 +1,68 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# HFT / Tick Data Processing Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+symbols:
+  nse:
+    - NSE:RELIANCE-EQ
+    - NSE:TCS-EQ
+    - NSE:HDFCBANK-EQ
+    - NSE:INFY-EQ
+    - NSE:ICICIBANK-EQ
+    - NSE:SBIN-EQ
+    - NSE:BAJFINANCE-EQ
+    - NSE:KOTAKBANK-EQ
+    - NSE:AXISBANK-EQ
+    - NSE:ITC-EQ
+
+  index:
+    - NSE:NIFTY50-INDEX
+    - NSE:NIFTYBANK-INDEX
+
+  mcx:
+    - MCX:CRUDEOIL25APRFUT
+
+stream:
+  mode: "full"               # "lite" or "full"
+  reconnect: true
+  reconnect_retries: 10
+  depth_levels: 5            # Top N levels to track (5 or 10)
+  enable_tbt: false          # Tick-by-tick 50-level depth (premium)
+
+tick_buffer:
+  max_size: 50000            # Max ticks in memory per symbol
+  flush_interval_sec: 30     # Write to parquet every N seconds
+  batch_size: 1000           # Batch write size
+
+order_book:
+  levels: 5                  # Bid/ask levels to maintain
+  snapshot_interval_ms: 100  # Snapshot every N milliseconds
+  max_snapshots: 10000       # Max snapshots in memory
+
+order_flow:
+  window_sec: 60             # Rolling window for flow metrics
+  delta_window_sec: 5        # Short-term volume delta window
+  intensity_window_sec: 10   # Trade intensity window
+  aggression_threshold: 0.6  # Ratio threshold for aggressive classification
+
+features:
+  lookback_ticks: 100        # Ticks for feature computation
+  update_interval_ms: 50     # Feature recalculation interval
+  ema_spans: [5, 10, 20, 50] # EMA spans for smoothing
+
+signals:
+  imbalance_threshold: 0.3   # Order book imbalance threshold
+  spread_z_threshold: 2.0    # Spread z-score for widening detection
+  velocity_threshold: 5.0    # Min trade velocity for signal
+  min_confidence: 0.6        # Minimum signal confidence
+  cooldown_ms: 500           # Minimum time between signals
+
+storage:
+  tick_parquet_dir: "D:/Self_learning/data/hft/tick_data"
+  snapshot_dir: "D:/Self_learning/data/hft/snapshots"
+  signal_log: "D:/Self_learning/data/hft/signals.log"
+
+logging:
+  level: "INFO"
+  latency_tracking: true
+  drop_tracking: true

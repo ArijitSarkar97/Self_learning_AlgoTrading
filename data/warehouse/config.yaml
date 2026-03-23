@@ -1,0 +1,167 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Market Data Warehouse Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+storage:
+  parquet_root: "D:/Self_learning/data/warehouse/parquet_store"
+  sqlite_path: "D:/Self_learning/db/market_data.db"
+  csv_import_dir: "D:/Self_learning/data/warehouse/csv_import"
+  log_dir: "D:/Self_learning/logs"
+
+symbols:
+  nse_equity:
+    - RELIANCE.NS
+    - TCS.NS
+    - HDFCBANK.NS
+    - INFY.NS
+    - ICICIBANK.NS
+    - BHARTIARTL.NS
+    - SBIN.NS
+    - LT.NS
+    - ITC.NS
+    - HINDUNILVR.NS
+    - BAJFINANCE.NS
+    - KOTAKBANK.NS
+    - AXISBANK.NS
+    - MARUTI.NS
+    - SUNPHARMA.NS
+    - TITAN.NS
+    - TATAMOTORS.NS
+    - WIPRO.NS
+    - HCLTECH.NS
+    - ADANIENT.NS
+    - ADANIPORTS.NS
+    - NTPC.NS
+    - POWERGRID.NS
+    - ONGC.NS
+    - ULTRACEMCO.NS
+    - NESTLEIND.NS
+    - JSWSTEEL.NS
+    - TATASTEEL.NS
+    - TECHM.NS
+    - ASIANPAINT.NS
+    - BAJAJFINSV.NS
+    - INDUSINDBK.NS
+    - COALINDIA.NS
+    - BPCL.NS
+    - GRASIM.NS
+    - CIPLA.NS
+    - DRREDDY.NS
+    - DIVISLAB.NS
+    - EICHERMOT.NS
+    - APOLLOHOSP.NS
+    - HEROMOTOCO.NS
+    - BRITANNIA.NS
+    - SHRIRAMFIN.NS
+    - TATACONSUM.NS
+    - "M&M.NS"
+    - HINDALCO.NS
+    - SBILIFE.NS
+    - HDFCLIFE.NS
+    - BAJAJ-AUTO.NS
+    - BEL.NS
+    - TRENT.NS
+    - BANKBARODA.NS
+    - PNB.NS
+    - HAL.NS
+    - DLF.NS
+    - ZOMATO.NS
+    - TATAPOWER.NS
+    - LUPIN.NS
+    - PERSISTENT.NS
+    - LTIM.NS
+    - VEDL.NS
+    - DIXON.NS
+    - POLYCAB.NS
+    - IRCTC.NS
+
+  nse_index:
+    - ^NSEI        # NIFTY 50
+    - ^NSEBANK     # BANK NIFTY
+
+  mcx_commodity:
+    - CRUDEOIL.MCX
+    - GOLD.MCX
+    - SILVER.MCX
+    - NATURALGAS.MCX
+
+  crypto:
+    - BTC-USD
+    - ETH-USD
+    - BNB-USD
+    - SOL-USD
+    - XRP-USD
+    - ADA-USD
+    - DOGE-USD
+    - AVAX-USD
+    - DOT-USD
+    - MATIC-USD
+
+timeframes:
+  - "5m"
+  - "15m"
+  - "1h"
+  - "1d"
+
+data_sources:
+  priority:
+    - fyers      # Primary: real-time NSE/BSE/MCX
+    - yahoo      # Fallback: free, always available
+    - csv        # Manual: vendor data import
+
+  fyers:
+    enabled: true
+    max_retries: 3
+    retry_delay_sec: 2.0
+    chunk_delay_sec: 0.3
+    rate_limit_per_sec: 3
+
+  yahoo:
+    enabled: true
+    rate_limit_delay_sec: 0.5
+    max_lookback:
+      "1m": 7
+      "5m": 60
+      "15m": 60
+      "30m": 60
+      "1h": 730
+      "1d": 3650    # ~10 years
+      "1wk": 7300   # ~20 years
+
+  csv:
+    enabled: true
+    datetime_formats:
+      - "%Y-%m-%d %H:%M:%S"
+      - "%Y-%m-%d"
+      - "%d-%m-%Y %H:%M:%S"
+      - "%d-%m-%Y"
+      - "%m/%d/%Y %H:%M:%S"
+
+cleaning:
+  timezone: "Asia/Kolkata"
+  remove_zero_volume: true
+  remove_negative_prices: true
+  fix_ohlc_consistency: true
+  fill_method: "ffill"        # ffill, bfill, interpolate
+  max_gap_fill_bars: 5        # Max consecutive missing bars to fill
+  volume_spike_threshold: 20  # Flag if volume > Nx rolling avg
+
+validation:
+  min_rows: 10
+  max_gap_multiplier: 5       # Flag gap > 5x median interval
+  volume_spike_multiplier: 10
+  ohlc_consistency: true      # Ensure High >= Low, etc.
+  duplicate_check: true
+
+scheduler:
+  timezone: "Asia/Kolkata"
+  daily_update_hour: 15
+  daily_update_minute: 40
+  weekend_full_sync: true
+  weekend_sync_hour: 10
+
+logging:
+  level: "INFO"
+  file: "D:/Self_learning/logs/warehouse.log"
+  max_bytes: 10485760         # 10 MB
+  backup_count: 5

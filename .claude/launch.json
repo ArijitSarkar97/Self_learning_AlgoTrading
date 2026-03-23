@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "FastAPI Backend",
+      "runtimeExecutable": "uvicorn",
+      "runtimeArgs": ["api.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"],
+      "port": 8001
+    },
+    {
+      "name": "Vite React Frontend",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["D:\\Self_learning\\frontend\\node_modules\\vite\\bin\\vite.js", "D:\\Self_learning\\frontend", "--port", "5174"],
+      "port": 5174
+    }
+  ]
+}

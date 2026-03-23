@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "fyers": {
+      "type": "stdio",
+      "command": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "args": ["D:\\Self_learning\\fyers-mcp-server\\fyers_mcp_complete.py"],
+      "env": {
+        "PYTHONWARNINGS": "ignore"
+      }
+    }
+  }
+}
