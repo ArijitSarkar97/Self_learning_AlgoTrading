@@ -280,3 +280,277 @@ export const simulateHFT = (symbol: string, ticks = 200, trend = 0.1, basePrice 
   api.post<SimulateResult>('/hft/simulate', null, {
     params: { symbol, ticks, trend, base_price: basePrice },
   }).then((r) => r.data)
+
+// ── Paper Trading endpoints ─────────────────────────────────────────────
+
+export interface PaperPositionData {
+  ticker: string
+  side: string
+  entry_price: number
+  current_price: number
+  quantity: number
+  sl: number
+  tp: number
+  trailing_sl: number
+  entry_time: string
+  pnl: number
+  pnl_pct: number
+  status: string
+  confidence?: number
+}
+
+export interface EquityCurvePoint {
+  time: string
+  equity: number
+}
+
+export interface PaperPortfolioData {
+  capital: number
+  available: number
+  positions: PaperPositionData[]
+  closed_trades: PaperPositionData[]
+  total_pnl: number
+  win_rate: number
+  total_trades: number
+  wins: number
+  losses: number
+  sharpe_ratio: number
+  max_drawdown_pct: number
+  is_active: boolean
+  equity_curve: EquityCurvePoint[]
+}
+
+export const fetchPaperPortfolio = () =>
+  api.get<PaperPortfolioData>('/paper/portfolio').then((r) => r.data)
+
+export const togglePaperTrading = () =>
+  api.post<{ is_active: boolean }>('/paper/toggle').then((r) => r.data)
+
+export const resetPaperPortfolio = (capital = 1000000) =>
+  api.post<{ status: string; capital: number }>('/paper/reset', null, { params: { capital } }).then((r) => r.data)
+
+export const executePaperSignal = (params: {
+  ticker: string
+  signal: string
+  entry_price: number
+  sl: number
+  tp: number
+  confidence?: number
+}) =>
+  api.post('/paper/execute-signal', null, { params }).then((r) => r.data)
+
+export const updatePaperPrices = () =>
+  api.post('/paper/update-prices').then((r) => r.data)
+
+export const closePaperPosition = (ticker: string) =>
+  api.post(`/paper/close/${ticker}`).then((r) => r.data)
+
+export const autoScanAndTrade = (market = 'crypto', interval = '15m', capitalPerTrade = 50000, minConfidence = 0.6) =>
+  api.post('/paper/auto-scan', null, {
+    params: { market, interval, capital_per_trade: capitalPerTrade, min_confidence: minConfidence },
+  }).then((r) => r.data)
+
+export const updateCryptoPrices = () =>
+  api.post('/paper/update-crypto-prices').then((r) => r.data)
+
+// ── Alerts endpoints ────────────────────────────────────────────────────
+
+export interface AlertsConfig {
+  telegram_bot_token: string
+  telegram_chat_id: string
+  enabled: boolean
+  min_confidence: number
+  alert_on_buy: boolean
+  alert_on_sell: boolean
+  alert_history: AlertHistoryItem[]
+}
+
+export interface AlertHistoryItem {
+  ticker: string
+  signal: string
+  confidence: number
+  entry: number
+  time: string
+  sent: boolean
+}
+
+export const fetchAlertsConfig = () =>
+  api.get<AlertsConfig>('/alerts/config').then((r) => r.data)
+
+export const updateAlertsConfig = (params: Partial<AlertsConfig>) =>
+  api.post('/alerts/config', null, { params }).then((r) => r.data)
+
+export const testTelegram = () =>
+  api.post<{ success: boolean }>('/alerts/test').then((r) => r.data)
+
+export const fetchAlertHistory = (limit = 50) =>
+  api.get<{ alerts: AlertHistoryItem[] }>('/alerts/history', { params: { limit } }).then((r) => r.data)
+
+// ── Strategy Leaderboard endpoints ──────────────────────────────────────
+
+export interface LeaderboardEntry {
+  strategy: string
+  total_signals: number
+  wins: number
+  losses: number
+  pending: number
+  win_rate: number
+  total_pnl: number
+  avg_confidence: number
+  score: number
+}
+
+export const fetchLeaderboard = () =>
+  api.get<{ leaderboard: LeaderboardEntry[] }>('/strategies/leaderboard').then((r) => r.data)
+
+export const fetchStrategyWeights = () =>
+  api.get<{ weights: Record<string, number> }>('/strategies/weights').then((r) => r.data)
+
+export const resolveStrategies = () =>
+  api.post('/strategies/resolve').then((r) => r.data)
+
+export const fetchStrategyDetail = (name: string) =>
+  api.get(`/strategies/detail/${name}`).then((r) => r.data)
+
+// ── Risk endpoints ──────────────────────────────────────────────────────
+
+export interface RiskOverview {
+  total_exposure: number
+  open_positions: number
+  sector_exposure: Record<string, number>
+  daily_loss_limit: number
+  realized_today: number
+  unrealized_pnl: number
+  daily_pnl: number
+  loss_limit_used_pct: number
+  position_risks: Array<{
+    ticker: string
+    quantity: number
+    risk_per_share: number
+    total_risk: number
+    risk_pct: number
+  }>
+}
+
+export interface CorrelationData {
+  tickers: string[]
+  matrix: number[][]
+}
+
+export interface VaRData {
+  var_95: number
+  var_99: number
+  positions: Array<{
+    ticker: string
+    exposure: number
+    var_95: number
+    var_99: number
+    daily_vol: number
+  }>
+}
+
+export const fetchRiskOverview = () =>
+  api.get<RiskOverview>('/risk/overview').then((r) => r.data)
+
+export const fetchRiskCorrelation = () =>
+  api.get<CorrelationData>('/risk/correlation').then((r) => r.data)
+
+export const fetchVaR = () =>
+  api.get<VaRData>('/risk/var').then((r) => r.data)
+
+// ── Confluence endpoints ────────────────────────────────────────────────
+
+export interface ConfluenceResult {
+  ticker: string
+  timeframes: Record<string, { signal: string; strength: number }>
+  confluence_score: number
+  confluence_level: string
+  confluence_pct: number
+  direction_counts: Record<string, number>
+}
+
+export const fetchConfluence = (ticker: string) =>
+  api.get<ConfluenceResult>(`/confluence/${ticker}`).then((r) => r.data)
+
+export const scanConfluence = () =>
+  api.get<{ results: ConfluenceResult[] }>('/confluence/scan/all').then((r) => r.data)
+
+// ── Delta Paper Trading endpoints ───────────────────────────────────────
+
+export interface DeltaTrade {
+  id: string
+  symbol: string
+  side: string
+  entry_price: number
+  quantity: number
+  stop_loss: number
+  take_profit: number
+  trailing_stop: number
+  entry_time: number
+  status: string
+  current_price: number
+  exit_price: number
+  exit_time: number
+  pnl: number
+  pnl_pct: number
+  fees: number
+  signal_reason: string
+}
+
+export interface DeltaPortfolio {
+  capital: number
+  available: number
+  unrealized_pnl: number
+  realized_pnl: number
+  total_pnl: number
+  open_trades: DeltaTrade[]
+  closed_trades: DeltaTrade[]
+  win_rate: number
+  sharpe: number
+  max_drawdown_pct: number
+  daily_pnl: number
+  daily_trades: number
+  equity_curve: { time: number; equity: number }[]
+}
+
+export interface DeltaStatus {
+  running: boolean
+  connected: boolean
+  symbols: string[]
+  prices: Record<string, number>
+  tick_stats: { total: number; errors: number; out_of_order: number; symbols: number }
+  orderbook_updates: number
+  signals_generated: number
+  portfolio: DeltaPortfolio
+  snapshot: {
+    capital: number
+    available: number
+    unrealized_pnl: number
+    realized_pnl: number
+    open_trades: number
+    closed_trades: number
+    win_rate: number
+    sharpe: number
+    max_drawdown_pct: number
+    daily_pnl: number
+    daily_trades: number
+  }
+}
+
+export const startDelta = () =>
+  api.post<{ status: string; symbols?: string[] }>('/delta/start').then((r) => r.data)
+
+export const stopDelta = () =>
+  api.post<{ status: string }>('/delta/stop').then((r) => r.data)
+
+export const fetchDeltaStatus = () =>
+  api.get<DeltaStatus>('/delta/status').then((r) => r.data)
+
+export const fetchDeltaPortfolio = () =>
+  api.get<DeltaPortfolio>('/delta/portfolio').then((r) => r.data)
+
+export const closeDeltaPosition = (symbol: string) =>
+  api.post<{ status: string; trade?: DeltaTrade }>(`/delta/close/${symbol}`).then((r) => r.data)
+
+export const fetchDeltaEquityCurve = () =>
+  api.get<{ time: number; equity: number }[]>('/delta/equity-curve').then((r) => r.data)

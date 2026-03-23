@@ -1,0 +1,39 @@
+symbols:
+  - BTCUSD
+  - ETHUSD
+
+websocket:
+  url: wss://socket.india.delta.exchange
+  reconnect_delay: 5
+  max_reconnect_attempts: 50
+  heartbeat_interval: 30
+
+candles:
+  timeframes: [1, 5, 15]   # minutes
+
+risk:
+  capital: 100000
+  risk_per_trade_pct: 1.0
+  max_daily_loss_pct: 3.0
+  max_trades_per_day: 3
+  sl_atr_multiplier: 1.5
+  tp_risk_multiplier: 2.0
+  trailing_atr_multiplier: 1.0
+
+strategy:
+  ema_fast: 20
+  ema_slow: 50
+  rsi_period: 14
+  rsi_bull: 55
+  rsi_bear: 45
+  volume_spike: 1.5
+  imbalance_threshold: 0.2
+
+storage:
+  candle_dir: data/delta/candles
+  trade_log: data/delta/trades.csv
+  snapshot_dir: data/delta/snapshots
+
+logging:
+  level: INFO
+  file: data/delta/system.log

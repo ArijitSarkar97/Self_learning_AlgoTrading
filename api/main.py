@@ -23,7 +23,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
-from api.routers import watchlist, signals, history, portfolio, models, backtest, scanner, hft
+from api.routers import (
+    watchlist, signals, history, portfolio, models, backtest, scanner, hft,
+    paper_trading, alerts, strategy_leaderboard, risk, confluence,
+    sentiment, regime, scheduler, walk_forward, delta_trading,
+)
 from api.websocket.manager import manager
 from api.websocket.price_feed import price_feed_loop
 from config.logging_config import setup_logging
@@ -43,10 +47,21 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Global exception handler to catch unhandled errors with full tracebacks
+from fastapi.responses import JSONResponse
+from starlette.requests import Request
+import traceback as _tb
+
+@app.exception_handler(Exception)
+async def _global_exception_handler(request: Request, exc: Exception):
+    tb_str = _tb.format_exception(type(exc), exc, exc.__traceback__)
+    print(f"[UNHANDLED ERROR] {request.url}\n{''.join(tb_str)}", flush=True)
+    return JSONResponse(status_code=500, content={"error": str(exc), "type": type(exc).__name__})
+
 # CORS: allow Vite dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -61,6 +76,16 @@ app.include_router(models.router, prefix="/api", tags=["Models"])
 app.include_router(backtest.router, prefix="/api", tags=["Backtest"])
 app.include_router(scanner.router, prefix="/api", tags=["Scanner"])
 app.include_router(hft.router, prefix="/api", tags=["HFT"])
+app.include_router(paper_trading.router, prefix="/api", tags=["Paper Trading"])
+app.include_router(alerts.router, prefix="/api", tags=["Alerts"])
+app.include_router(strategy_leaderboard.router, prefix="/api", tags=["Strategy Leaderboard"])
+app.include_router(risk.router, prefix="/api", tags=["Risk"])
+app.include_router(confluence.router, prefix="/api", tags=["Confluence"])
+app.include_router(sentiment.router, prefix="/api", tags=["Sentiment"])
+app.include_router(regime.router, prefix="/api", tags=["Regime"])
+app.include_router(scheduler.router, prefix="/api", tags=["Scheduler"])
+app.include_router(walk_forward.router, prefix="/api", tags=["Walk-Forward"])
+app.include_router(delta_trading.router, prefix="/api", tags=["Delta Trading"])
 
 
 @app.websocket("/ws/prices")
@@ -89,6 +114,7 @@ async def startup_event():
     init_db()
     asyncio.create_task(price_feed_loop())
     asyncio.create_task(_background_data_refresh())
+    asyncio.create_task(_post_market_collection_loop())
 
 
 async def _background_data_refresh():
@@ -118,6 +144,70 @@ async def _background_data_refresh():
     loop = asyncio.get_event_loop()
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         await loop.run_in_executor(pool, _run_incremental)
+
+
+async def _post_market_collection_loop():
+    """
+    Run daily at 3:30 PM IST — bulk fetch all Indian stock data across timeframes.
+    After this, the price feed stops hitting Fyers for stocks (3:40 PM cutoff).
+    MCX commodities continue fetching since MCX is open until 11:30 PM.
+    """
+    import logging
+    import concurrent.futures
+    from datetime import datetime, time as dtime
+    from zoneinfo import ZoneInfo
+
+    IST = ZoneInfo("Asia/Kolkata")
+    TARGET_TIME = dtime(15, 30)
+    MARKET_DAYS = {0, 1, 2, 3, 4}
+
+    collected_today = False
+    last_date = None
+
+    while True:
+        now = datetime.now(IST)
+        today = now.date()
+
+        # Reset flag at midnight
+        if last_date != today:
+            collected_today = False
+            last_date = today
+
+        # Check if it's time: 3:30 PM IST on a weekday, not yet collected
+        if (
+            now.weekday() in MARKET_DAYS
+            and now.time() >= TARGET_TIME
+            and not collected_today
+        ):
+            collected_today = True
+            logging.getLogger("post_market").info(
+                "3:30 PM IST — starting post-market data collection for all Indian stocks"
+            )
+
+            def _collect():
+                try:
+                    from data.ingestion.bulk_loader import bulk_load
+                    from config.settings import WATCHLIST
+
+                    bulk_load(
+                        tickers=WATCHLIST,
+                        intervals=["5m", "15m", "1h", "1d"],
+                        incremental=True,
+                        delay_between_tickers=0.3,
+                    )
+                    logging.getLogger("post_market").info(
+                        "Post-market collection complete for %d stocks", len(WATCHLIST)
+                    )
+                except Exception as e:
+                    logging.getLogger("post_market").error(
+                        "Post-market collection failed: %s", e
+                    )
+
+            loop = asyncio.get_event_loop()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                await loop.run_in_executor(pool, _collect)
+
+        await asyncio.sleep(30)  # Check every 30 seconds
 
 
 # Serve built frontend in production

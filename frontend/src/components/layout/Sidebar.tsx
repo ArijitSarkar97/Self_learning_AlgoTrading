@@ -9,6 +9,11 @@ import {
   Activity,
   Zap,
   Radio,
+  ClipboardList,
+  Bell,
+  Trophy,
+  ShieldAlert,
+  Layers,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAppStore } from '../../store'
@@ -17,9 +22,14 @@ const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/analyze', icon: TrendingUp, label: 'Analyze' },
   { to: '/scanner', icon: ScanSearch, label: 'Scanner' },
+  { to: '/confluence', icon: Layers, label: 'Confluence' },
   { to: '/experiments', icon: Brain, label: 'Experiment' },
   { to: '/portfolio', icon: Briefcase, label: 'Portfolio' },
   { to: '/hft', icon: Radio, label: 'HFT' },
+  { to: '/paper', icon: ClipboardList, label: 'Paper Trade' },
+  { to: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
+  { to: '/risk', icon: ShieldAlert, label: 'Risk' },
+  { to: '/alerts', icon: Bell, label: 'Alerts' },
 ]
 
 export function Sidebar() {

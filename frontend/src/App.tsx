@@ -9,6 +9,11 @@ import { Scanner } from './pages/Scanner'
 import { Experiments } from './pages/Experiments'
 import { Portfolio } from './pages/Portfolio'
 import { HFT } from './pages/HFT'
+import { PaperTrading } from './pages/PaperTrading'
+import { Alerts } from './pages/Alerts'
+import { StrategyLeaderboard } from './pages/StrategyLeaderboard'
+import { Risk } from './pages/Risk'
+import { Confluence } from './pages/Confluence'
 
 export default function App() {
   return (
@@ -23,6 +28,11 @@ export default function App() {
               <Route path="experiments" element={<Experiments />} />
               <Route path="portfolio" element={<Portfolio />} />
               <Route path="hft" element={<HFT />} />
+              <Route path="paper" element={<PaperTrading />} />
+              <Route path="alerts" element={<Alerts />} />
+              <Route path="leaderboard" element={<StrategyLeaderboard />} />
+              <Route path="risk" element={<Risk />} />
+              <Route path="confluence" element={<Confluence />} />
             </Route>
           </Routes>
         </AnimatePresence>
